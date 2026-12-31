@@ -20,13 +20,7 @@ try {
     & tar.exe -xf $zip -C $out MediaInfo.dll Developers/License.html
     if ($LASTEXITCODE -ne 0) { throw 'Could not extract MediaInfo.' }
     Move-Item -LiteralPath "$out\Developers\License.html" -Destination "$out\MediaInfo-License.html" -Force
-    Copy-Item -LiteralPath "$PSScriptRoot\Starta RustyFiles.cmd" -Destination $out -Force
-    New-Item -ItemType Directory -Force -Path "$out\settings" | Out-Null
-    if (!(Test-Path -LiteralPath "$out\settings\settings.toml")) {
-        @('[columns]', 'properties = ["RustyFiles.VideoCodec:145"]') |
-            Set-Content -LiteralPath "$out\settings\settings.toml" -Encoding ascii
-    }
-    Write-Output $out
+    Write-Output (Join-Path $out 'rustyfiles.exe')
 } finally {
     Pop-Location
 }
