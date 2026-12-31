@@ -1,17 +1,16 @@
 use super::*;
 use std::ffi::c_void;
+use windows::core::{PCSTR, PCWSTR};
+use windows::Win32::Foundation::{FreeLibrary, HMODULE};
+use windows::Win32::System::LibraryLoader::{
+    GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32,
+};
 
 type Handle = *mut c_void;
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn LoadLibraryExW(name: *const u16, file: Handle, flags: u32) -> Handle;
-    fn GetProcAddress(module: Handle, name: *const u8) -> *const c_void;
-    fn FreeLibrary(module: Handle) -> i32;
-}
 
-struct Module(Handle);
+struct Module(HMODULE);
 impl Drop for Module {
-    fn drop(&mut self) { unsafe { FreeLibrary(self.0); } }
+    fn drop(&mut self) { unsafe { let _ = FreeLibrary(self.0); } }
 }
 
 struct Reader {
@@ -34,14 +33,13 @@ impl Reader {
         let dll = std::env::current_exe().ok()?.with_file_name("MediaInfo.dll");
         // Only load the bundled DLL and its dependencies from the app directory or System32.
         unsafe {
-            let raw = LoadLibraryExW(wide_string(dll.as_os_str()).as_ptr(), std::ptr::null_mut(), 0x900);
-            if raw.is_null() { return None; }
+            let flags = LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32;
+            let raw = LoadLibraryExW(PCWSTR(wide_string(dll.as_os_str()).as_ptr()), None, flags).ok()?;
             let module = Module(raw);
             macro_rules! symbol {
                 ($name:literal, $ty:ty) => {{
-                    let ptr = GetProcAddress(raw, concat!("MediaInfo_", $name, "\0").as_ptr());
-                    if ptr.is_null() { return None; }
-                    std::mem::transmute::<*const c_void, $ty>(ptr)
+                    let ptr = GetProcAddress(raw, PCSTR(concat!("MediaInfo_", $name, "\0").as_ptr()))?;
+                    std::mem::transmute::<unsafe extern "system" fn() -> isize, $ty>(ptr)
                 }};
             }
             let new = symbol!("New", unsafe extern "system" fn() -> Handle);
