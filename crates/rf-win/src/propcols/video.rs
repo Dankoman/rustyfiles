@@ -102,7 +102,11 @@ fn lookup(source: &SystemSource, path: &Path) -> Result<Video, ReadFail> {
     let identity = (cache_path(path), md.len(), md.last_write_time());
     identity.hash(&mut hash);
     let key = hash.finish();
-    let dir = std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("RustyFiles/video-v1"));
+    let dir = std::env::var_os("RUSTYFILES_CONFIG_DIR").filter(|p| !p.is_empty())
+        .map(PathBuf::from)
+        .or_else(crate::portable::data_dir)
+        .or_else(|| std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("RustyFiles")))
+        .map(|p| p.join("video-v1"));
     let file = dir.as_ref().map(|d| d.join(format!("{key:016x}.json")));
     if let Some(bytes) = file.as_ref().and_then(|p| std::fs::read(p).ok())
         && let Ok(v) = serde_json::from_slice::<Video>(&bytes) {
