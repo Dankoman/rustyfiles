@@ -323,6 +323,7 @@ pub const EN: &[(&str, &str)] = &[
     ("Çözünürlük", "Resolution"),
     ("Kare hızı", "Frame rate"),
     ("Video bit hızı", "Video bit rate"),
+    ("Video kodlayıcısı", "Video codec"),
     ("Toplam bit hızı", "Total bit rate"),
     ("Ses bit hızı", "Audio bit rate"),
     ("Örnekleme", "Sample rate"),
